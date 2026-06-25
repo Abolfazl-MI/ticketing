@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory, } from '@nestjs/mongoose';
 import {Types, Document} from 'mongoose'
-import { User } from 'src/users/models/users.schema';
+import { User,UserDocument } from 'src/users/models/users.schema';
 
 export enum TicketStatus {
   CREATED = 'created',
@@ -37,10 +37,10 @@ export class Ticket {
   response_status: ResponseStatus;
 
   @Prop({ type: Types.ObjectId, ref: 'User' })
-  createdBy: User; 
+  createdBy: UserDocument; 
 
   @Prop({ type: Types.ObjectId, ref: 'User' })
-  assignedTo: User; 
+  assignedTo: UserDocument; 
 
 
    @Prop({ type: Date })

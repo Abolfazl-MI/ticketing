@@ -7,6 +7,7 @@ import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { TicketingModule } from './ticketing/ticketing.module';
 import { JwtModule, JwtService } from '@nestjs/jwt';
+import { MessagingModule } from './messaging/messaging.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -35,6 +36,7 @@ import { JwtModule, JwtService } from '@nestjs/jwt';
     UsersModule,
     AuthModule,
     TicketingModule,
+    MessagingModule,
   ],
   controllers: [AppController],
   providers: [AppService],

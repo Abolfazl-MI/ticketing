@@ -9,12 +9,7 @@ import { Ticket, TicketDocument, TicketStatus } from './models';
 import { Model } from 'mongoose';
 import { CreateTicketDto } from './dto/create-ticket.dto';
 import { UpdateTicketStatus } from './dto/update-ticket-status.dto';
-import {
-  User,
-  UserDocument,
-  UserRole,
-  
-} from 'src/users/models/users.schema';
+import { User, UserDocument, UserRole } from 'src/users/models/users.schema';
 
 @Injectable()
 export class TicketingService {
@@ -73,14 +68,15 @@ export class TicketingService {
     ticketId: string,
     agentId: string,
   ): Promise<TicketDocument> {
-    const ticket = await this.ticketModel.findOneAndUpdate(
-      { _id: ticketId, status: TicketStatus.CREATED },
-      {
-        status: TicketStatus.ASSIGNED,
-        assignedTo: agentId,
-      },
-      { new: true }, // Return the updated document
-    );
+    const ticket = await this.ticketModel
+      .findByIdAndUpdate(
+        ticketId,
+        { assignedTo: agentId, status: TicketStatus.ASSIGNED },
+        { new: true },
+      )
+      .populate('createdBy') // <-- critical
+      .populate('assignedTo')
+      .exec();
 
     if (!ticket) {
       throw new BadRequestException(
@@ -92,13 +88,13 @@ export class TicketingService {
 
   async updateStatus(
     updateTicketStatusDto: UpdateTicketStatus,
-    user: UserDocument,
+    user: { id: string; role: string },
   ): Promise<TicketDocument> {
     let ticket: TicketDocument | null = null;
     if (user.role === UserRole.SUPPORT) {
       ticket = await this.ticketModel.findOne({
         _id: updateTicketStatusDto.ticketId,
-        'assignedTo._id': user._id,
+        'assignedTo._id': user.id,
       });
     } else if (user.role === UserRole.ADMIN) {
       ticket = await this.ticketModel.findOne({

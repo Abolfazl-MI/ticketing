@@ -1,29 +1,28 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Ticket, TicketSchema } from './models/tickets.schema';
-import { Message, MessageSchema } from './models/message.schema';
+
 import { TicketingService } from './ticketing.service';
 import { TicketingController } from './ticketing.controller';
 import { User, UserSchema } from 'src/users/models/users.schema';
+import { TicketingGateway } from './ticket.gateway';
+import { MessagingModule } from 'src/messaging/messaging.module';
 @Module({
   imports: [
     MongooseModule.forFeature([
       {
-        name:User.name,
-        schema:UserSchema
+        name: User.name,
+        schema: UserSchema,
       },
       {
         name: Ticket.name,
         schema: TicketSchema,
       },
-      {
-        name: Message.name,
-        schema: MessageSchema,
-      },
     ]),
+    forwardRef(() => MessagingModule),
   ],
-  controllers: [TicketingController],
-  providers: [TicketingService],
+  controllers: [TicketingController, ],
+  providers: [TicketingService,TicketingGateway],
   exports: [TicketingService],
 })
 export class TicketingModule {}
