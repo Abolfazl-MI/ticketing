@@ -5,6 +5,7 @@ import { Document, Types } from 'mongoose';
 export enum UserRole {
   USER = 'user',
   SUPPORT = 'support',
+  ADMIN= 'admin',
 }
 
 export type UserDocument = User & Document & { _id: Types.ObjectId };
