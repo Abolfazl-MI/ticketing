@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Logger,
   Param,
   Post,
   Req,
@@ -27,6 +28,7 @@ import { UpdateTicketStatus } from './dto/update-ticket-status.dto';
 @Controller('ticketing')
 @ApiTags('ticketing')
 export class TicketingController {
+  logger: Logger = new Logger('Ticketing-Controller');
   constructor(private readonly ticketingService: TicketingService) {}
 
   @UseGuards(AuthGuard)
@@ -116,4 +118,21 @@ export class TicketingController {
   async updateStatus(@Body() body: UpdateTicketStatus, @Req() req: any) {
     return await this.ticketingService.updateStatus(body, req.user);
   }
+
+  @Permission(UserRole.ADMIN, UserRole.SUPPORT)
+  @UseGuards(AuthGuard, RolesGuard)
+  @ApiOperation({
+    summary: 'get all tickets, supports gets assigned tickets list',
+    security: [{ 'JWT-auth': [] }],
+  })
+  @Get()
+  async getAllTickets(@Req() req: any) {
+    const userId =
+      req.user.role === UserRole.SUPPORT ? req.user.sub : undefined;
+    this.logger.warn('Filter userId:', userId);
+
+    return await this.ticketingService.getTickets(userId);
+  }
 }
+/**const userId = req.user.role === UserRole.SUPPORT ? req.user.id : undefined;
+  return await this.ticketingService.getTickets(userId); */

@@ -53,7 +53,7 @@ export class TicketingGateway
           id: payload.sub || payload.id, // adjust based on your token payload
           role: payload.role,
         };
-
+        this.logger.warn(`user data is ${JSON.stringify(socket.data.user)}`);
         next(); // success
       } catch (error) {
         // Token invalid or expired
@@ -70,24 +70,31 @@ export class TicketingGateway
   ) {}
 
   handleConnection(client: Socket) {
-    const userId = client.handshake.query.userId as string;
-    const role = client.handshake.query.role as string;
-    if (!userId) {
-      client.disconnect();
-      return;
-    }
-    client.data.user = { id: userId, role: role };
-    userSocketMap.set(userId, client.id);
+    this.logger.warn(`connection data: `, JSON.stringify(client.data));
+    const { user } = client.data;
+    const { id, role } = user;
+    // const userId = client.handshake.query.userId as string;
+    // const role = client.handshake.query.role as string;
+    // if (!userId) {
+    //   client.disconnect();
+    //   return;
+    // }
+    client.data.user = { id: id, role: role };
+    userSocketMap.set(id, client.id);
 
     if (role === 'support') {
       client.join('agents');
-      console.log(`Support ${userId} connected`);
+      this.logger.warn(`Support ${id} connected`);
     } else {
-      console.log(`User ${userId} connected`);
+      this.logger.warn(`User ${id} connected`);
     }
   }
 
   handleDisconnect(client: any) {
+    this.logger.error(
+      `disconnection is being initiated`,
+      JSON.stringify(client.data),
+    );
     const userId = client.data.user?.id;
     if (userId) userSocketMap.delete(userId);
   }
@@ -97,13 +104,18 @@ export class TicketingGateway
     @ConnectedSocket() client: Socket,
     @MessageBody() dto: CreateTicketDto,
   ) {
-    const user = client.data.user;
-    const ticket = await this.ticketsService.createTicket(dto, user.id);
+    try {
+      this.logger.error('on create called');
+      const user = client.data.user;
+      const ticket = await this.ticketsService.createTicket(dto, user.id);
 
-    client.join(`ticket-${ticket._id}`);
-    this.server.to('agents').emit('ticket:new', ticket);
+      client.join(`ticket-${ticket._id}`);
+      this.server.to('agents').emit('ticket:new', ticket);
 
-    return { event: 'ticket:created', data: ticket };
+      return { event: 'ticket:created', data: ticket };
+    } catch (error) {
+      throw new Error(error as any);
+    }
   }
 
   @SubscribeMessage('ticket:pick')

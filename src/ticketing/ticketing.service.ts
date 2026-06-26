@@ -23,6 +23,11 @@ export class TicketingService {
     this.logger = new Logger('TicketingService');
   }
 
+  async getTickets(userId?: string) {
+    const filter = userId ? { assignedTo: userId } : {};
+    return (await this.ticketModel.find(filter).populate('assignedTo','name'));
+  }
+
   async createTicket(
     ticketDto: CreateTicketDto,
     userId: string,
