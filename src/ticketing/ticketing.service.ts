@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Ticket, TicketDocument, TicketStatus } from './models';
-import { Model } from 'mongoose';
+import { Model, QueryFilter } from 'mongoose';
 import { CreateTicketDto } from './dto/create-ticket.dto';
 import { UpdateTicketStatus } from './dto/update-ticket-status.dto';
 import { User, UserDocument, UserRole } from 'src/users/models/users.schema';
@@ -23,9 +23,19 @@ export class TicketingService {
     this.logger = new Logger('TicketingService');
   }
 
-  async getTickets(userId?: string) {
-    const filter = userId ? { assignedTo: userId } : {};
-    return (await this.ticketModel.find(filter).populate('assignedTo','name'));
+  async getTickets(role: UserRole, userId?: string) {
+    const filter: QueryFilter<TicketDocument> = {};
+    if (userId) {
+      switch (role) {
+        case UserRole.USER:
+          filter.createdBy = userId;
+          break;
+        case UserRole.SUPPORT:
+          filter.assignedTo = userId;
+          break;
+      }
+    }
+    return await this.ticketModel.find(filter).populate('assignedTo', 'name');
   }
 
   async createTicket(

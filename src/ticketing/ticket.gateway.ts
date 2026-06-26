@@ -193,4 +193,13 @@ export class TicketingGateway
     );
     this.server.to(`ticket-${ticket._id}`).emit('ticket:updated', ticket);
   }
+
+  @SubscribeMessage('ticket:join')
+  async handelJoinTicket(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() payload: { ticketId: string },
+  ) {
+    client.join(`ticket-${payload.ticketId}`)
+    this.logger.log(`Socket ${client.id} joined room ticket-${payload.ticketId}`)
+  }
 }

@@ -119,8 +119,7 @@ export class TicketingController {
     return await this.ticketingService.updateStatus(body, req.user);
   }
 
-  @Permission(UserRole.ADMIN, UserRole.SUPPORT)
-  @UseGuards(AuthGuard, RolesGuard)
+  @UseGuards(AuthGuard)
   @ApiOperation({
     summary: 'get all tickets, supports gets assigned tickets list',
     security: [{ 'JWT-auth': [] }],
@@ -131,8 +130,7 @@ export class TicketingController {
       req.user.role === UserRole.SUPPORT ? req.user.sub : undefined;
     this.logger.warn('Filter userId:', userId);
 
-    return await this.ticketingService.getTickets(userId);
+    return await this.ticketingService.getTickets(req.user.role,userId);
   }
 }
-/**const userId = req.user.role === UserRole.SUPPORT ? req.user.id : undefined;
-  return await this.ticketingService.getTickets(userId); */
+
