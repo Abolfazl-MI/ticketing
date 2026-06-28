@@ -1,5 +1,12 @@
-import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
-import { io } from 'socket.io-client';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  useCallback,
+} from "react";
+import { io } from "socket.io-client";
 
 const SocketContext = createContext(null);
 
@@ -21,40 +28,43 @@ export function SocketProvider({ children, token, user }) {
       return;
     }
 
-    const socket = io('http://localhost:3000/tickets', {
+    const socket = io("http://localhost:3000/tickets", {
       auth: { token },
       query: { userId: user.sub || user.id, role: user.role },
     });
 
     socketRef.current = socket;
 
-    socket.on('connect', () => setConnected(true));
-    socket.on('disconnect', () => setConnected(false));
+    socket.on("connect", () => setConnected(true));
+    socket.on("disconnect", () => setConnected(false));
 
     // Listen for ticket events
-    socket.on('ticket:new', (ticket) => {
+    socket.on("ticket:new", (ticket) => {
       setTickets((prev) => {
         if (prev.find((t) => t._id === ticket._id)) return prev;
         return [ticket, ...prev];
       });
     });
 
-    socket.on('ticket:updated', (ticket) => {
-      setTickets((prev) =>
-        prev.map((t) => (t._id === ticket._id ? ticket : t))
-      );
+    socket.on("ticket:updated", (ticket) => {
+      console.log("🔥 ticket:updated received:", ticket);
+      setTickets((prev) => {
+        const updated = prev.map((t) => (t._id === ticket._id ? ticket : t));
+        console.log("Updated tickets:", updated);
+        return updated;
+      });
     });
 
-    socket.on('ticket:assigned', ({ ticketId, message }) => {
+    socket.on("ticket:assigned", ({ ticketId, message }) => {
       setTickets((prev) =>
         prev.map((t) =>
-          t._id === ticketId ? { ...t, status: 'assigned' } : t
-        )
+          t._id === ticketId ? { ...t, status: "assigned" } : t,
+        ),
       );
     });
 
     // --- CRITICAL: listen for new messages ---
-    socket.on('message:new', (msg) => {
+    socket.on("message:new", (msg) => {
       const tid = msg.ticketId; // assuming it's a string ID
       setMessages((prev) => ({
         ...prev,
@@ -70,14 +80,15 @@ export function SocketProvider({ children, token, user }) {
   // --- Automatically join the room when active ticket changes ---
   useEffect(() => {
     if (!activeTicketId || !socketRef.current) return;
-    socketRef.current.emit('ticket:join', { ticketId: activeTicketId });
+    console.log("🏠 Joining room for ticket:", activeTicketId);
+    socketRef.current.emit("ticket:join", { ticketId: activeTicketId });
   }, [activeTicketId]);
 
   // --- Action helpers ---
   const createTicket = useCallback((title, description) => {
     return new Promise((resolve, reject) => {
       socketRef.current?.emit(
-        'ticket:create',
+        "ticket:create",
         { title, description },
         (res) => {
           if (res?.data) {
@@ -85,38 +96,39 @@ export function SocketProvider({ children, token, user }) {
             setActiveTicketId(res.data._id);
             resolve(res.data);
           } else {
-            reject(new Error('Failed to create ticket'));
+            reject(new Error("Failed to create ticket"));
           }
-        }
+        },
       );
     });
   }, []);
 
   const pickTicket = useCallback((ticketId) => {
     return new Promise((resolve, reject) => {
-      socketRef.current?.emit('ticket:pick', { ticketId }, (res) => {
+      socketRef.current?.emit("ticket:pick", { ticketId }, (res) => {
         if (res?.data) {
           setTickets((prev) =>
-            prev.map((t) => (t._id === ticketId ? res.data : t))
+            prev.map((t) => (t._id === ticketId ? res.data : t)),
           );
           resolve(res.data);
         } else {
-          reject(new Error('Failed to pick ticket'));
+          reject(new Error("Failed to pick ticket"));
         }
       });
     });
   }, []);
 
   const sendMessage = useCallback((ticketId, content) => {
-    socketRef.current?.emit('message:send', { ticketId, content });
+    socketRef.current?.emit("message:send", { ticketId, content });
   }, []);
 
   const resolveTicket = useCallback((ticketId) => {
-    socketRef.current?.emit('ticket:resolve', { ticketId });
+    console.log("trying to resolve!!!");
+    socketRef.current?.emit("ticket:resolve", { ticketId });
   }, []);
 
   const closeTicket = useCallback((ticketId) => {
-    socketRef.current?.emit('ticket:close', { ticketId });
+    socketRef.current?.emit("ticket:close", { ticketId });
   }, []);
 
   const addMessages = useCallback((ticketId, msgs) => {
@@ -136,12 +148,11 @@ export function SocketProvider({ children, token, user }) {
     sendMessage,
     resolveTicket,
     closeTicket,
+    socket: socketRef.current,
   };
 
   return (
-    <SocketContext.Provider value={value}>
-      {children}
-    </SocketContext.Provider>
+    <SocketContext.Provider value={value}>{children}</SocketContext.Provider>
   );
 }
 

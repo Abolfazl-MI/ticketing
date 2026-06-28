@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef } from "react";
 import { messageApi } from "../lib/api";
 import { useSocket } from "../context/SocketContext";
@@ -59,7 +58,7 @@ function ActionBtn({ children, onClick, color, dimColor, borderColor }) {
 }
 
 export default function ChatPanel({ ticket, user }) {
-  // Use the shared socket context
+  // ─── Get everything we need from the socket context ───
   const {
     messages,
     addMessages,
@@ -67,6 +66,8 @@ export default function ChatPanel({ ticket, user }) {
     pickTicket,
     resolveTicket,
     closeTicket,
+    socket,        // needed to explicitly join the room
+    setTickets,    // needed for optimistic updates
   } = useSocket();
 
   const [text, setText] = useState("");
@@ -74,10 +75,10 @@ export default function ChatPanel({ ticket, user }) {
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
 
-  // Get messages for this ticket from context
+  // ─── Get messages for this ticket ──────────────────────
   const ticketMessages = messages[ticket._id] || [];
 
-  // Fetch initial messages when ticket changes (only once per ticket)
+  // ─── Fetch initial messages when ticket changes ────────
   useEffect(() => {
     messageApi
       .getTicketMessages(ticket._id)
@@ -93,8 +94,16 @@ export default function ChatPanel({ ticket, user }) {
         addMessages(ticket._id, []);
       });
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [ticket._id]); // <-- dependency array added!
+  }, [ticket._id, addMessages]);
 
+  // ─── 🔥 Explicitly join the room for this ticket ────────
+  useEffect(() => {
+    if (!ticket?._id || !socket) return;
+    console.log("🔄 ChatPanel joining room:", ticket._id);
+    socket.emit("ticket:join", { ticketId: ticket._id });
+  }, [ticket._id, socket]);
+
+  // ─── Send a message ─────────────────────────────────────
   function send() {
     if (!text.trim() || sending) return;
     setSending(true);
@@ -111,9 +120,39 @@ export default function ChatPanel({ ticket, user }) {
     }
   }
 
+  // ─── Action handlers with optimistic updates ────────────
+  const handlePick = () => {
+    pickTicket(ticket._id);
+    // Optimistically update local tickets state
+    setTickets((prev) =>
+      prev.map((t) =>
+        t._id === ticket._id ? { ...t, status: "assigned" } : t
+      )
+    );
+  };
+
+  const handleResolve = () => {
+    resolveTicket(ticket._id);
+    setTickets((prev) =>
+      prev.map((t) =>
+        t._id === ticket._id ? { ...t, status: "resolved" } : t
+      )
+    );
+  };
+
+  const handleClose = () => {
+    closeTicket(ticket._id);
+    setTickets((prev) =>
+      prev.map((t) =>
+        t._id === ticket._id ? { ...t, status: "closed" } : t
+      )
+    );
+  };
+
   const canAct = user.role === "support";
   const isOpen = ticket.status !== "resolved" && ticket.status !== "closed";
 
+  // ─── Render ─────────────────────────────────────────────
   return (
     <div style={s.panel}>
       {/* Header */}
@@ -128,7 +167,7 @@ export default function ChatPanel({ ticket, user }) {
               color="var(--amber)"
               dimColor="var(--amber-dim)"
               borderColor="rgba(245,158,11,0.3)"
-              onClick={() => pickTicket(ticket._id)}
+              onClick={handlePick}
             >
               Pick ticket
             </ActionBtn>
@@ -140,7 +179,7 @@ export default function ChatPanel({ ticket, user }) {
                 color="var(--green)"
                 dimColor="var(--green-dim)"
                 borderColor="rgba(34,197,94,0.3)"
-                onClick={() => resolveTicket(ticket._id)}
+                onClick={handleResolve}
               >
                 Resolve
               </ActionBtn>
@@ -152,7 +191,7 @@ export default function ChatPanel({ ticket, user }) {
                 color="var(--red)"
                 dimColor="var(--red-dim)"
                 borderColor="rgba(239,68,68,0.25)"
-                onClick={() => closeTicket(ticket._id)}
+                onClick={handleClose}
               >
                 Close ticket
               </ActionBtn>
@@ -250,7 +289,7 @@ export default function ChatPanel({ ticket, user }) {
   );
 }
 
-// Styles – keep exactly as before
+// ─── Styles ──────────────────────────────────────────────────
 const s = {
   panel: {
     flex: 1,
