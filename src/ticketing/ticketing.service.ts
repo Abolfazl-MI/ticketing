@@ -109,9 +109,9 @@ export class TicketingService {
     if (user.role === UserRole.SUPPORT) {
       ticket = await this.ticketModel.findOne({
         _id: updateTicketStatusDto.ticketId,
-        'assignedTo._id': user.id,
+        'assignedTo': user.id,
       });
-    } else if (user.role === UserRole.ADMIN) {
+    } else if (user.role === UserRole.ADMIN || user.role===UserRole.USER) {
       ticket = await this.ticketModel.findOne({
         _id: updateTicketStatusDto.ticketId,
       });

@@ -176,6 +176,7 @@ export class TicketingGateway
       { id: user.id, role: user.role },
     );
     this.server.to(`ticket-${ticket._id}`).emit('ticket:updated', ticket);
+    this.server.to('agents').emit('ticket:updated', ticket);
   }
   @SubscribeMessage('ticket:close')
   async handleClose(
@@ -186,12 +187,16 @@ export class TicketingGateway
 
     const ticket = await this.ticketsService.updateStatus(
       {
-        status: TicketStatus.RESOLVED,
+        status: TicketStatus.CLOSED,
         ticketId: payload.ticketId,
       },
       { id: user.id, role: user.role },
     );
     this.server.to(`ticket-${ticket._id}`).emit('ticket:updated', ticket);
+    this.server.to('agents').emit('ticket:updated', ticket);
+    this.logger.log(
+      `📢 Broadcasting ticket:updated for ${ticket._id} to agents`,
+    );
   }
 
   @SubscribeMessage('ticket:join')
@@ -199,7 +204,9 @@ export class TicketingGateway
     @ConnectedSocket() client: Socket,
     @MessageBody() payload: { ticketId: string },
   ) {
-    client.join(`ticket-${payload.ticketId}`)
-    this.logger.log(`Socket ${client.id} joined room ticket-${payload.ticketId}`)
+    client.join(`ticket-${payload.ticketId}`);
+    this.logger.log(
+      `Socket ${client.id} joined room ticket-${payload.ticketId}`,
+    );
   }
 }
