@@ -1,0 +1,16 @@
+{
+  "name": "ticketing-monorepo",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "dev:frontend": "npm run dev --workspace=packages/ticket-app",
+    "dev:backend": "npm run start:dev --workspace=packages/ticketing_nest",
+    "dev": "concurrently \"npm run dev:frontend\" \"npm run dev:backend\"",
+    "build:frontend": "npm run build --workspace=packages/ticket-app",
+    "build:backend": "npm run build --workspace=packages/ticketing_nest",
+    "build": "npm run build:frontend && npm run build:backend"
+  },
+  "devDependencies": {
+    "concurrently": "^8.0.0"
+  }
+}
