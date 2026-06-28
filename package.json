@@ -1,5 +1,5 @@
 {
-  "name": "ticketing-monorepo",
+  "name": "ticketing",
   "private": true,
   "workspaces": ["packages/*"],
   "scripts": {
