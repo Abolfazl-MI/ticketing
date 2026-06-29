@@ -1,5 +1,7 @@
 # Ticketing (Frontend + NestJS Backend)
 
+![Banner](docs/images/banner.png)
+
 A simple ticketing/support app with:
 - **React frontend** (ticket list + chat panel)
 - **NestJS backend** (REST auth + ticket APIs + Socket.IO realtime messaging)
